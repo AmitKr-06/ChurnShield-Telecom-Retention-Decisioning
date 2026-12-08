@@ -1,0 +1,154 @@
+"""
+Fixed names, paths, column lists and settings for ChurnShield.
+Values come from notebooks 01 to 05, so the src pipeline reproduces the notebook results.
+"""
+
+from pathlib import Path
+import yaml
+
+PROJECT_NAME = "ChurnShield"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+with open(PROJECT_ROOT / "params.yaml") as f:
+    PARAMS = yaml.safe_load(f)
+
+SEED = PARAMS["base"]["seed"]
+
+
+# Folders
+DATA_DIR = PROJECT_ROOT / "data"
+RAW_DIR = DATA_DIR / "raw"
+INGESTED_DIR = DATA_DIR / "ingested"              # raw rows after the split, nothing cleaned yet
+PROCESSED_DIR = DATA_DIR / "processed"            # cleaned data used for modelling (same as the notebooks)
+SIM_DIR = DATA_DIR / "campaign_simulation"        # notebook 03 outputs
+OPT_DIR = DATA_DIR / "optimization"               # notebook 04 outputs
+ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
+REPORTS_DIR = PROJECT_ROOT / "reports"
+FIGURES_DIR = REPORTS_DIR / "figures"
+
+# Files
+RAW_DATA_FILE = "telco_churn.csv"
+RAW_DATA_PATH = RAW_DIR / RAW_DATA_FILE
+
+PROCESSED_DIR = DATA_DIR / "processed_src"
+PREPROCESSOR_PATH = ARTIFACTS_DIR / "preprocessor_src.joblib"
+
+TRAIN_FILE = "train.csv"
+VAL_FILE = "validation.csv"                       # same file names as the notebooks
+TEST_FILE = "test.csv"
+CLEAN_DATA_FILE = "clean_data.csv"
+
+VALIDATION_REPORT_PATH = REPORTS_DIR / "data_validation_report.json"
+DATA_QUALITY_REPORT_PATH = REPORTS_DIR / "transformation_summary.csv"
+
+CHURN_PIPELINE_SRC_PATH = ARTIFACTS_DIR / "churn_pipeline_src.pkl"
+CHURN_META_SRC_PATH = ARTIFACTS_DIR / "churn_threshold_src.json"
+CHURN_METRICS_SRC_PATH = REPORTS_DIR / "churn_metrics_src.json"
+
+# Artifacts saved by the notebooks (the src code must use the same names)
+CHURN_PIPELINE_PATH = ARTIFACTS_DIR / "churn_pipeline.pkl"        # notebook 02, preprocessing inside
+CHURN_THRESHOLD_PATH = ARTIFACTS_DIR / "churn_threshold.json"     # notebook 02: features + threshold
+TWO_MODEL_PATH = ARTIFACTS_DIR / "two_model_uplift.pkl"           # notebook 03
+X_LEARNER_PATH = ARTIFACTS_DIR / "x_learner.pkl"                  # notebook 03
+UPLIFT_CONFIG_PATH = ARTIFACTS_DIR / "uplift_model_config.json"   # notebook 03
+OPTIMIZER_CONFIG_PATH = ARTIFACTS_DIR / "optimizer_config.json"   # notebook 04
+PREPROCESSOR_PATH = ARTIFACTS_DIR / "preprocessor.joblib"         # used by src/data transformation
+FEATURE_NAMES_PATH = ARTIFACTS_DIR / "feature_names_src.csv"
+
+# Columns
+ID_COL = "customerID"
+TARGET_RAW = "Churn"                              # "Yes" / "No" in the raw file
+TARGET_COL = "churn"                              # 1 / 0 after cleaning
+
+# All 21 columns of the raw IBM Telco file, in file order
+RAW_COLUMNS = [
+    "customerID", "gender", "SeniorCitizen", "Partner", "Dependents", "tenure",
+    "PhoneService", "MultipleLines", "InternetService", "OnlineSecurity", "OnlineBackup",
+    "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies", "Contract",
+    "PaperlessBilling", "PaymentMethod", "MonthlyCharges", "TotalCharges", "Churn",
+]
+
+# TotalCharges is text in the raw file (11 blank values, all with tenure = 0)
+NUMERIC_COLS = ["tenure", "MonthlyCharges", "TotalCharges"]
+
+# SeniorCitizen is 0/1 in the raw file and mapped to No/Yes during cleaning
+SENIOR_MAP = {0: "No", 1: "Yes"}
+
+CATEGORICAL_COLS = [
+    "SeniorCitizen", "Partner", "Dependents", "MultipleLines", "InternetService",
+    "OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV",
+    "StreamingMovies", "Contract", "PaperlessBilling", "PaymentMethod",
+]
+
+# Notebook 01 tested these and found no signal (chi2 and paired-AUC drop tests)
+DROPPED_COLS = ["gender", "PhoneService"]
+
+# The final churn model uses these 17 original features 
+FEATURES = NUMERIC_COLS + CATEGORICAL_COLS
+
+# Data validation rules
+YES_NO = ["Yes", "No"]
+YES_NO_NO_INTERNET = ["Yes", "No", "No internet service"]
+
+# Allowed values for each categorical column of the RAW file
+ALLOWED_VALUES = {
+    "gender": ["Female", "Male"],
+    "SeniorCitizen": [0, 1],
+    "Partner": YES_NO,
+    "Dependents": YES_NO,
+    "PhoneService": YES_NO,
+    "MultipleLines": ["Yes", "No", "No phone service"],
+    "InternetService": ["DSL", "Fiber optic", "No"],
+    "OnlineSecurity": YES_NO_NO_INTERNET,
+    "OnlineBackup": YES_NO_NO_INTERNET,
+    "DeviceProtection": YES_NO_NO_INTERNET,
+    "TechSupport": YES_NO_NO_INTERNET,
+    "StreamingTV": YES_NO_NO_INTERNET,
+    "StreamingMovies": YES_NO_NO_INTERNET,
+    "Contract": ["Month-to-month", "One year", "Two year"],
+    "PaperlessBilling": YES_NO,
+    "PaymentMethod": ["Electronic check", "Mailed check",
+                      "Bank transfer (automatic)", "Credit card (automatic)"],
+    "Churn": YES_NO,
+}
+
+# Loose limits, only to catch broken data (the real data is inside these)
+NUMERIC_RANGES = {
+    "tenure": (0, 100),
+    "MonthlyCharges": (0, 200),
+    "TotalCharges": (0, 20000),
+}
+
+MIN_ROWS = 1000                  # a file smaller than this is probably wrong
+MAX_BLANK_TOTAL_CHARGES = 20     # the raw file has 11, all with tenure = 0
+
+# Split (stratified 70 / 15 / 15)
+TEST_SIZE = PARAMS["ingestion"]["test_size"]
+VAL_FRACTION_OF_TEMP = PARAMS["ingestion"]["val_fraction"]
+
+# Churn model
+CHURN_THRESHOLD = PARAMS["model"]["threshold"]
+XGB_PARAMS = PARAMS["model"]["xgb"]
+PARITY_ATOL = PARAMS["model"]["parity_atol"]
+
+# Offers and campaign settings (notebook 04). ILLUSTRATIVE values, not real prices.
+OFFERS = ["d10", "d20", "upg"]
+OFFER_NAME = {"d10": "10% discount", "d20": "20% discount", "upg": "service upgrade"}
+OFFER_COST = {"d10": 100, "d20": 200, "upg": 150}     # Rs per customer contacted
+BUDGETS = [10_000, 20_000, 30_000, 50_000]            # Rs
+DEFAULT_OFFER = "d20"
+
+INR_PER_UNIT = 83                # assumes MonthlyCharges is in USD
+MARGIN = 0.25
+HORIZON_MONTHS = 12
+SHRINK = 0.8                     # uplift shrinkage (winner's-curse guard)
+UPLIFT_SAFETY_MARGIN = 0.01
+
+# Database
+DB_NAME = "churnshield_db"
+DB_SCHEMA = "churnshield"
+ENV_DATABASE_URL = "DATABASE_URL"   # read from the .env file
+
+# Every table and result must say where its data comes from
+DATA_SOURCE_REAL = "ibm_telco"
+DATA_SOURCE_SIMULATED = "simulated"
+DATA_SOURCE_ILLUSTRATIVE = "illustrative"
