@@ -1,0 +1,37 @@
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, Tuple
+
+
+@dataclass
+class DataIngestionArtifact:
+    train_file_path: Path
+    val_file_path: Path
+    test_file_path: Path
+    rows: Dict[str, int]
+
+
+@dataclass
+class DataValidationArtifact:
+    validation_status: bool
+    message: str
+    validation_report_file_path: Path
+
+
+@dataclass
+class DataTransformationArtifact:
+    clean_train_path: Path
+    clean_val_path: Path
+    clean_test_path: Path
+    preprocessor_path: Path
+    feature_names_path: Path
+    shapes: Dict[str, Tuple[int, int]]
+
+@dataclass
+class ModelTrainerArtifact:
+    model_path: Path
+    metadata_path: Path
+    metrics_path: Path
+    val_metrics: Dict[str, float]
+    test_metrics: Dict[str, float]
+    parity: dict
