@@ -1,0 +1,192 @@
+"""
+Typed, read-only config objects for each pipeline stage.
+All values come from src/constants.py, so there is one place to change them.
+
+Usage:
+    from src.config import get_data_ingestion_config
+    cfg = get_data_ingestion_config()
+    print(cfg.raw_data_path)
+"""
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+from src.constants import (
+    ALLOWED_VALUES, ARTIFACTS_DIR, CATEGORICAL_COLS, CLEAN_DATA_FILE, DATA_QUALITY_REPORT_PATH,
+    DROPPED_COLS, FEATURE_NAMES_PATH, FEATURES, FIGURES_DIR, ID_COL, INGESTED_DIR, MAX_BLANK_TOTAL_CHARGES,
+    MIN_ROWS, NUMERIC_COLS, NUMERIC_RANGES, PREPROCESSOR_PATH, PROCESSED_DIR, RAW_COLUMNS, RAW_DATA_PATH, 
+    REPORTS_DIR, SEED, SENIOR_MAP, TARGET_COL, TARGET_RAW, TEST_FILE, TEST_SIZE, TRAIN_FILE, VAL_FILE, 
+    VAL_FRACTION_OF_TEMP, VALIDATION_REPORT_PATH, CHURN_META_SRC_PATH, CHURN_METRICS_SRC_PATH, CHURN_PIPELINE_PATH,
+    CHURN_PIPELINE_SRC_PATH, CHURN_THRESHOLD, CHURN_THRESHOLD_PATH, PARITY_ATOL, XGB_PARAMS
+)
+from src.exception import ConfigError
+from src.logger import get_logger
+
+logger = get_logger(__name__)
+
+
+# Config objects (one per stage)
+
+@dataclass(frozen=True)
+class DataIngestionConfig:
+    raw_data_path: Path
+    ingested_dir: Path
+    train_path: Path
+    val_path: Path
+    test_path: Path
+    target_raw: str
+    test_size: float            # temp in the first split
+    val_fraction: float         # temp that becomes validation
+    seed: int
+
+
+@dataclass(frozen=True)
+class DataValidationConfig:
+    train_path: Path
+    val_path: Path
+    test_path: Path
+    report_path: Path
+    id_col: str
+    target_raw: str
+    raw_columns: List[str]
+    numeric_cols: List[str]
+    allowed_values: Dict[str, list]
+    numeric_ranges: Dict[str, Tuple[float, float]]
+    min_rows: int
+    max_blank_total_charges: int
+
+
+@dataclass(frozen=True)
+class DataTransformationConfig:
+    train_path: Path            # input: ingested (raw) splits
+    val_path: Path
+    test_path: Path
+    processed_dir: Path         # output: cleaned splits
+    clean_train_path: Path
+    clean_val_path: Path
+    clean_test_path: Path
+    clean_all_path: Path
+    quality_report_path: Path
+    preprocessor_path: Path
+    feature_names_path: Path
+    id_col: str
+    target_raw: str
+    target_col: str
+    numeric_cols: List[str]
+    categorical_cols: List[str]
+    features: List[str]
+    dropped_cols: List[str]
+    senior_map: Dict[int, str]
+
+@dataclass(frozen=True)
+class ModelTrainerConfig:
+    train_path: Path            # cleaned splits from the transformation stage
+    val_path: Path
+    test_path: Path
+    features: List[str]
+    target_col: str
+    threshold: float
+    xgb_params: Dict[str, float]
+    seed: int
+    model_path: Path
+    metadata_path: Path
+    metrics_path: Path
+    reference_model_path: Path          # the notebook 02 model, used only for the parity check
+    reference_metadata_path: Path
+    parity_atol: float
+
+
+def get_model_trainer_config() -> ModelTrainerConfig:
+    create_directories()
+    return ModelTrainerConfig(
+        train_path=PROCESSED_DIR / TRAIN_FILE,
+        val_path=PROCESSED_DIR / VAL_FILE,
+        test_path=PROCESSED_DIR / TEST_FILE,
+        features=FEATURES,
+        target_col=TARGET_COL,
+        threshold=CHURN_THRESHOLD,
+        xgb_params=XGB_PARAMS,
+        seed=SEED,
+        model_path=CHURN_PIPELINE_SRC_PATH,
+        metadata_path=CHURN_META_SRC_PATH,
+        metrics_path=CHURN_METRICS_SRC_PATH,
+        reference_model_path=CHURN_PIPELINE_PATH,
+        reference_metadata_path=CHURN_THRESHOLD_PATH,
+        parity_atol=PARITY_ATOL,
+    )
+
+
+# Helpers
+
+def _check_fraction(value: float, name: str) -> None:
+    if not 0.0 < value < 1.0:
+        raise ConfigError(f"Config value '{name}'={value} must be between 0 and 1")
+
+
+def create_directories() -> None:
+    """Creates every folder the pipeline writes to (safe to call many times)."""
+    for folder in [INGESTED_DIR, PROCESSED_DIR, ARTIFACTS_DIR, REPORTS_DIR, FIGURES_DIR]:
+        folder.mkdir(parents=True, exist_ok=True)
+
+
+# Public functions
+
+def get_data_ingestion_config() -> DataIngestionConfig:
+    _check_fraction(TEST_SIZE, "TEST_SIZE")
+    _check_fraction(VAL_FRACTION_OF_TEMP, "VAL_FRACTION_OF_TEMP")
+    create_directories()
+    return DataIngestionConfig(
+        raw_data_path=RAW_DATA_PATH,
+        ingested_dir=INGESTED_DIR,
+        train_path=INGESTED_DIR / TRAIN_FILE,
+        val_path=INGESTED_DIR / VAL_FILE,
+        test_path=INGESTED_DIR / TEST_FILE,
+        target_raw=TARGET_RAW,
+        test_size=TEST_SIZE,
+        val_fraction=VAL_FRACTION_OF_TEMP,
+        seed=SEED,
+    )
+
+
+def get_data_validation_config() -> DataValidationConfig:
+    create_directories()
+    return DataValidationConfig(
+        train_path=INGESTED_DIR / TRAIN_FILE,
+        val_path=INGESTED_DIR / VAL_FILE,
+        test_path=INGESTED_DIR / TEST_FILE,
+        report_path=VALIDATION_REPORT_PATH,
+        id_col=ID_COL,
+        target_raw=TARGET_RAW,
+        raw_columns=RAW_COLUMNS,
+        numeric_cols=NUMERIC_COLS,
+        allowed_values=ALLOWED_VALUES,
+        numeric_ranges=NUMERIC_RANGES,
+        min_rows=MIN_ROWS,
+        max_blank_total_charges=MAX_BLANK_TOTAL_CHARGES,
+    )
+
+
+def get_data_transformation_config() -> DataTransformationConfig:
+    create_directories()
+    return DataTransformationConfig(
+        train_path=INGESTED_DIR / TRAIN_FILE,
+        val_path=INGESTED_DIR / VAL_FILE,
+        test_path=INGESTED_DIR / TEST_FILE,
+        processed_dir=PROCESSED_DIR,
+        clean_train_path=PROCESSED_DIR / TRAIN_FILE,
+        clean_val_path=PROCESSED_DIR / VAL_FILE,
+        clean_test_path=PROCESSED_DIR / TEST_FILE,
+        clean_all_path=PROCESSED_DIR / CLEAN_DATA_FILE,
+        quality_report_path=DATA_QUALITY_REPORT_PATH,
+        preprocessor_path=PREPROCESSOR_PATH,
+        feature_names_path=FEATURE_NAMES_PATH,
+        id_col=ID_COL,
+        target_raw=TARGET_RAW,
+        target_col=TARGET_COL,
+        numeric_cols=NUMERIC_COLS,
+        categorical_cols=CATEGORICAL_COLS,
+        features=FEATURES,
+        dropped_cols=DROPPED_COLS,
+        senior_map=SENIOR_MAP,
+    )
