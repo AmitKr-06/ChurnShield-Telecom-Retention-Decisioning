@@ -18,7 +18,8 @@ from src.constants import (
     MIN_ROWS, NUMERIC_COLS, NUMERIC_RANGES, PREPROCESSOR_PATH, PROCESSED_DIR, RAW_COLUMNS, RAW_DATA_PATH, 
     REPORTS_DIR, SEED, SENIOR_MAP, TARGET_COL, TARGET_RAW, TEST_FILE, TEST_SIZE, TRAIN_FILE, VAL_FILE, 
     VAL_FRACTION_OF_TEMP, VALIDATION_REPORT_PATH, CHURN_META_SRC_PATH, CHURN_METRICS_SRC_PATH, CHURN_PIPELINE_PATH,
-    CHURN_PIPELINE_SRC_PATH, CHURN_THRESHOLD, CHURN_THRESHOLD_PATH, PARITY_ATOL, XGB_PARAMS
+    CHURN_PIPELINE_SRC_PATH, CHURN_THRESHOLD, CHURN_THRESHOLD_PATH, PARITY_ATOL, XGB_PARAMS, ARMS, SIM_CAMPAIGN_FILE,
+    SIM_CAMPAIGN_MULTI_FILE, SIM_DIR, SIM_PARAMS, SIM_REPORT_PATH, SIM_SRC_DIR, SIM_TRUTH_FILE, SIM_TRUTH_MULTI_FILE, SLUGS,
 )
 from src.exception import ConfigError
 from src.logger import get_logger
@@ -115,6 +116,54 @@ def get_model_trainer_config() -> ModelTrainerConfig:
         reference_metadata_path=CHURN_THRESHOLD_PATH,
         parity_atol=PARITY_ATOL,
     )
+
+@dataclass(frozen=True)
+class CampaignSimulationConfig:
+    train_path: Path
+    val_path: Path
+    test_path: Path
+    churn_pipeline_path: Path
+    features: List[str]
+    id_col: str
+    target_col: str
+    seed: int
+    sim_params: dict
+    arms: List[str]
+    slugs: List[str]
+    campaign_path: Path
+    truth_path: Path
+    campaign_multi_path: Path
+    truth_multi_path: Path
+    report_path: Path
+    reference_campaign_path: Path      # notebook 03 files, used only for the parity check
+    reference_multi_path: Path
+    parity_atol: float
+
+
+def get_campaign_simulation_config() -> CampaignSimulationConfig:
+    create_directories()
+    return CampaignSimulationConfig(
+        train_path=PROCESSED_DIR / TRAIN_FILE,
+        val_path=PROCESSED_DIR / VAL_FILE,
+        test_path=PROCESSED_DIR / TEST_FILE,
+        churn_pipeline_path=CHURN_PIPELINE_SRC_PATH,
+        features=FEATURES,
+        id_col=ID_COL,
+        target_col=TARGET_COL,
+        seed=SEED,
+        sim_params=SIM_PARAMS,
+        arms=ARMS,
+        slugs=SLUGS,
+        campaign_path=SIM_SRC_DIR / SIM_CAMPAIGN_FILE,
+        truth_path=SIM_SRC_DIR / SIM_TRUTH_FILE,
+        campaign_multi_path=SIM_SRC_DIR / SIM_CAMPAIGN_MULTI_FILE,
+        truth_multi_path=SIM_SRC_DIR / SIM_TRUTH_MULTI_FILE,
+        report_path=SIM_REPORT_PATH,
+        reference_campaign_path=SIM_DIR / SIM_CAMPAIGN_FILE,
+        reference_multi_path=SIM_DIR / SIM_CAMPAIGN_MULTI_FILE,
+        parity_atol=PARITY_ATOL,
+    )
+
 
 
 # Helpers

@@ -136,6 +136,18 @@ OFFER_COST = {"d10": 100, "d20": 200, "upg": 150}     # Rs per customer contacte
 BUDGETS = [10_000, 20_000, 30_000, 50_000]            # Rs
 DEFAULT_OFFER = "d20"
 
+SIM_SRC_DIR = DATA_DIR / "campaign_simulation_src"     # src pipeline output (notebooks keep campaign_simulation)
+
+SIM_PARAMS = PARAMS["simulation"]
+SIM_CAMPAIGN_FILE = "synthetic_campaign.csv"
+SIM_TRUTH_FILE = "simulation_truth.csv"
+SIM_CAMPAIGN_MULTI_FILE = "synthetic_campaign_multi_arm.csv"
+SIM_TRUTH_MULTI_FILE = "simulation_truth_multi_arm.csv"
+SIM_REPORT_PATH = REPORTS_DIR / "campaign_simulation_summary.json"
+
+ARMS = ["control"] + [OFFER_NAME[o] for o in OFFERS]   # control, 10% discount, 20% discount, service upgrade
+SLUGS = ["control"] + OFFERS                           # control, d10, d20, upg
+
 INR_PER_UNIT = 83                # assumes MonthlyCharges is in USD
 MARGIN = 0.25
 HORIZON_MONTHS = 12
@@ -151,3 +163,5 @@ ENV_DATABASE_URL = "DATABASE_URL"   # read from the .env file
 DATA_SOURCE_REAL = "ibm_telco"
 DATA_SOURCE_SIMULATED = "simulated"
 DATA_SOURCE_ILLUSTRATIVE = "illustrative"
+
+

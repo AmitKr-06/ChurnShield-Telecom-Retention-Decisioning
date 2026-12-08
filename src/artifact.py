@@ -35,3 +35,13 @@ class ModelTrainerArtifact:
     val_metrics: Dict[str, float]
     test_metrics: Dict[str, float]
     parity: dict
+
+@dataclass
+class CampaignSimulationArtifact:
+    campaign_path: Path
+    truth_path: Path
+    campaign_multi_path: Path
+    truth_multi_path: Path
+    report_path: Path
+    shapes: Dict[str, Tuple[int, int]]
+    parity: dict

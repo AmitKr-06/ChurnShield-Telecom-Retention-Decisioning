@@ -47,3 +47,16 @@ stages:
     metrics:
       - reports/churn_metrics_src.json:
           cache: false
+  
+  campaign_simulation:
+    cmd: python -m src.components.campaign_simulation
+    deps:
+      - data/processed_src
+      - artifacts/churn_pipeline_src.pkl
+      - src/components/campaign_simulation.py
+    params:
+      - base.seed
+      - simulation
+    outs:
+      - data/campaign_simulation_src
+      - reports/campaign_simulation_summary.json
