@@ -65,3 +65,15 @@ uplift:
     min_child_weight: 20
     reg_lambda: 10
   eval_top_fraction: 0.2
+
+optimization:
+  offer_cost: {d10: 100, d20: 200, upg: 150}
+  budgets: [10000, 20000, 30000, 50000]
+  inr_per_unit: 83
+  margin: 0.25
+  horizon_months: 12
+  tenure_months_slope: 0.2
+  max_months: 30
+  shrink: 0.8
+  uplift_safety_margin: 0.01
+  solver_time_limit: 120

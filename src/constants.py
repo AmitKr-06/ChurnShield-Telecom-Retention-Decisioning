@@ -141,9 +141,17 @@ PARITY_ATOL = PARAMS["model"]["parity_atol"]
 # Offers and campaign settings (notebook 04). ILLUSTRATIVE values, not real prices.
 OFFERS = ["d10", "d20", "upg"]
 OFFER_NAME = {"d10": "10% discount", "d20": "20% discount", "upg": "service upgrade"}
-OFFER_COST = {"d10": 100, "d20": 200, "upg": 150}     # Rs per customer contacted
-BUDGETS = [10_000, 20_000, 30_000, 50_000]            # Rs
 DEFAULT_OFFER = "d20"
+
+OPT_PARAMS = PARAMS["optimization"]
+OFFER_COST = OPT_PARAMS["offer_cost"]               # Rs per customer contacted (illustrative)
+BUDGETS = OPT_PARAMS["budgets"]                     # Rs
+
+OPT_SRC_DIR = DATA_DIR / "optimization_src"         # src pipeline output (notebooks keep data/optimization)
+OPT_MATRIX_FILE = "customer_offer_matrix.csv"
+OPT_ASSIGNMENTS_FILE = "optimized_assignments.csv"
+OPT_SUMMARY_PATH = REPORTS_DIR / "optimization_summary_src.json"
+OPTIMIZER_CONFIG_SRC_PATH = ARTIFACTS_DIR / "optimizer_config_src.json"
 
 SIM_SRC_DIR = DATA_DIR / "campaign_simulation_src"     # src pipeline output (notebooks keep campaign_simulation)
 
@@ -157,11 +165,6 @@ SIM_REPORT_PATH = REPORTS_DIR / "campaign_simulation_summary.json"
 ARMS = ["control"] + [OFFER_NAME[o] for o in OFFERS]   # control, 10% discount, 20% discount, service upgrade
 SLUGS = ["control"] + OFFERS                           # control, d10, d20, upg
 
-INR_PER_UNIT = 83                # assumes MonthlyCharges is in USD
-MARGIN = 0.25
-HORIZON_MONTHS = 12
-SHRINK = 0.8                     # uplift shrinkage (winner's-curse guard)
-UPLIFT_SAFETY_MARGIN = 0.01
 
 # Database
 DB_NAME = "churnshield_db"

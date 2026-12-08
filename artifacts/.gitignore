@@ -12,3 +12,4 @@
 /two_model_uplift_src.pkl
 /x_learner_src.pkl
 /uplift_model_config_src.json
+/optimizer_config_src.json

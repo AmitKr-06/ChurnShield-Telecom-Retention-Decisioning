@@ -246,3 +246,54 @@ stages:
       hash: md5
       md5: 3610ab97f5fca78ad68c2b99081245e2
       size: 1221
+  offer_optimization:
+    cmd: python -m src.components.offer_optimizer
+    deps:
+    - path: data/campaign_simulation_src
+      hash: md5
+      md5: 65ce62a095294da954e2ddf49e620086.dir
+      size: 3306565
+      nfiles: 4
+    - path: data/uplift_src
+      hash: md5
+      md5: 988f465aa8e5d1ce68e3fdbf99309b27.dir
+      size: 1741700
+      nfiles: 1
+    - path: src/components/offer_optimizer.py
+      hash: md5
+      md5: fcebe33ef0a09ca629257aa287d2eaf3
+      size: 16538
+    params:
+      params.yaml:
+        optimization:
+          offer_cost:
+            d10: 100
+            d20: 200
+            upg: 150
+          budgets:
+          - 10000
+          - 20000
+          - 30000
+          - 50000
+          inr_per_unit: 83
+          margin: 0.25
+          horizon_months: 12
+          tenure_months_slope: 0.2
+          max_months: 30
+          shrink: 0.8
+          uplift_safety_margin: 0.01
+          solver_time_limit: 120
+    outs:
+    - path: artifacts/optimizer_config_src.json
+      hash: md5
+      md5: 261fac8bca5eb67498777fb35ab39c7b
+      size: 1479
+    - path: data/optimization_src
+      hash: md5
+      md5: 755b1163045fb081288f5ea2d0a3a891.dir
+      size: 785452
+      nfiles: 2
+    - path: reports/optimization_summary_src.json
+      hash: md5
+      md5: cb5d7619deef810cfbec6d7dbdef09f4
+      size: 2563

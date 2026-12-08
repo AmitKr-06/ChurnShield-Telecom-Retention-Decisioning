@@ -15,13 +15,14 @@ from typing import Dict, List, Tuple
 from src.constants import (
     ALLOWED_VALUES, ARTIFACTS_DIR, CATEGORICAL_COLS, CLEAN_DATA_FILE, DATA_QUALITY_REPORT_PATH,
     DROPPED_COLS, FEATURE_NAMES_PATH, FEATURES, FIGURES_DIR, ID_COL, INGESTED_DIR, MAX_BLANK_TOTAL_CHARGES,
-    MIN_ROWS, NUMERIC_COLS, NUMERIC_RANGES, PREPROCESSOR_PATH, PROCESSED_DIR, RAW_COLUMNS, RAW_DATA_PATH, 
-    REPORTS_DIR, SEED, SENIOR_MAP, TARGET_COL, TARGET_RAW, TEST_FILE, TEST_SIZE, TRAIN_FILE, VAL_FILE, 
+    MIN_ROWS, NUMERIC_COLS, NUMERIC_RANGES, PREPROCESSOR_PATH, PROCESSED_DIR, RAW_COLUMNS, RAW_DATA_PATH,
+    REPORTS_DIR, SEED, SENIOR_MAP, TARGET_COL, TARGET_RAW, TEST_FILE, TEST_SIZE, TRAIN_FILE, VAL_FILE,
     VAL_FRACTION_OF_TEMP, VALIDATION_REPORT_PATH, CHURN_META_SRC_PATH, CHURN_METRICS_SRC_PATH, CHURN_PIPELINE_PATH,
     CHURN_PIPELINE_SRC_PATH, CHURN_THRESHOLD, CHURN_THRESHOLD_PATH, PARITY_ATOL, XGB_PARAMS, ARMS, SIM_CAMPAIGN_FILE,
     SIM_CAMPAIGN_MULTI_FILE, SIM_DIR, SIM_PARAMS, SIM_REPORT_PATH, SIM_SRC_DIR, SIM_TRUTH_FILE, SIM_TRUTH_MULTI_FILE, SLUGS,
     TWO_MODEL_SRC_PATH, UPLIFT_CONFIG_SRC_PATH, UPLIFT_EVAL_PATH, UPLIFT_PARAMS, UPLIFT_SCORES_FILE, UPLIFT_SRC_DIR,
-    X_LEARNER_SRC_PATH
+    X_LEARNER_SRC_PATH, BUDGETS, OFFER_COST, OFFER_NAME, OFFERS, OPT_ASSIGNMENTS_FILE, OPT_DIR, OPT_MATRIX_FILE, OPT_PARAMS,
+    OPT_SRC_DIR, OPT_SUMMARY_PATH, OPTIMIZER_CONFIG_SRC_PATH
 )
 from src.exception import ConfigError
 from src.logger import get_logger
@@ -213,6 +214,47 @@ def get_uplift_trainer_config() -> UpliftTrainerConfig:
         parity_atol=PARITY_ATOL,
     )
 
+@dataclass(frozen=True)
+class OfferOptimizerConfig:
+    scores_path: Path
+    campaign_multi_path: Path
+    truth_multi_path: Path
+    features: List[str]
+    id_col: str
+    seed: int
+    offers: List[str]
+    offer_name: Dict[str, str]
+    offer_cost: Dict[str, float]
+    budgets: List[int]
+    opt_params: dict
+    matrix_path: Path
+    assignments_path: Path
+    summary_path: Path
+    config_path: Path
+    reference_assignments_path: Path      # notebook 04 file, used only for the parity check
+
+
+def get_offer_optimizer_config() -> OfferOptimizerConfig:
+    create_directories()
+    return OfferOptimizerConfig(
+        scores_path=UPLIFT_SRC_DIR / UPLIFT_SCORES_FILE,
+        campaign_multi_path=SIM_SRC_DIR / SIM_CAMPAIGN_MULTI_FILE,
+        truth_multi_path=SIM_SRC_DIR / SIM_TRUTH_MULTI_FILE,
+        features=FEATURES,
+        id_col=ID_COL,
+        seed=SEED,
+        offers=OFFERS,
+        offer_name=OFFER_NAME,
+        offer_cost=OFFER_COST,
+        budgets=BUDGETS,
+        opt_params=OPT_PARAMS,
+        matrix_path=OPT_SRC_DIR / OPT_MATRIX_FILE,
+        assignments_path=OPT_SRC_DIR / OPT_ASSIGNMENTS_FILE,
+        summary_path=OPT_SUMMARY_PATH,
+        config_path=OPTIMIZER_CONFIG_SRC_PATH,
+        reference_assignments_path=OPT_DIR / OPT_ASSIGNMENTS_FILE,
+    )
+
 
 # Helpers
 
@@ -223,7 +265,7 @@ def _check_fraction(value: float, name: str) -> None:
 
 def create_directories() -> None:
     """Creates every folder the pipeline writes to (safe to call many times)."""
-    for folder in [INGESTED_DIR, PROCESSED_DIR, ARTIFACTS_DIR, REPORTS_DIR, FIGURES_DIR]:
+    for folder in [INGESTED_DIR, PROCESSED_DIR, ARTIFACTS_DIR, REPORTS_DIR, FIGURES_DIR, OPT_SRC_DIR]:
         folder.mkdir(parents=True, exist_ok=True)
 
 

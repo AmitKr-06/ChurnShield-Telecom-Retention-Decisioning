@@ -56,3 +56,13 @@ class UpliftTrainerArtifact:
     shapes: dict
     evaluation: dict
     parity: dict
+
+@dataclass
+class OfferOptimizerArtifact:
+    matrix_path: Path
+    assignments_path: Path
+    summary_path: Path
+    config_path: Path
+    shapes: dict
+    results: dict
+    parity: dict

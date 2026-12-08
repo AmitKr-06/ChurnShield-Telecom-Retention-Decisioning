@@ -77,3 +77,18 @@ stages:
     metrics:
       - reports/uplift_evaluation_src.json:
           cache: false
+
+  offer_optimization:
+    cmd: python -m src.components.offer_optimizer
+    deps:
+      - data/uplift_src
+      - data/campaign_simulation_src
+      - src/components/offer_optimizer.py
+    params:
+      - optimization
+    outs:
+      - data/optimization_src
+      - artifacts/optimizer_config_src.json
+    metrics:
+      - reports/optimization_summary_src.json:
+          cache: false
