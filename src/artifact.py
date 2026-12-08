@@ -45,3 +45,14 @@ class CampaignSimulationArtifact:
     report_path: Path
     shapes: Dict[str, Tuple[int, int]]
     parity: dict
+
+@dataclass
+class UpliftTrainerArtifact:
+    two_model_path: Path
+    x_learner_path: Path
+    config_path: Path
+    scores_path: Path
+    eval_path: Path
+    shapes: dict
+    evaluation: dict
+    parity: dict

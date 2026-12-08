@@ -9,3 +9,6 @@
 /x_learner.pkl
 /offer_optimizer.pkl
 /preprocessor.joblib
+/two_model_uplift_src.pkl
+/x_learner_src.pkl
+/uplift_model_config_src.json

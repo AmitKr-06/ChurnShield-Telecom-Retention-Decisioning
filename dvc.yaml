@@ -60,3 +60,20 @@ stages:
     outs:
       - data/campaign_simulation_src
       - reports/campaign_simulation_summary.json
+
+  uplift_training:
+    cmd: python -m src.components.uplift_trainer
+    deps:
+      - data/campaign_simulation_src
+      - src/components/uplift_trainer.py
+    params:
+      - base.seed
+      - uplift
+    outs:
+      - data/uplift_src
+      - artifacts/two_model_uplift_src.pkl
+      - artifacts/x_learner_src.pkl
+      - artifacts/uplift_model_config_src.json
+    metrics:
+      - reports/uplift_evaluation_src.json:
+          cache: false

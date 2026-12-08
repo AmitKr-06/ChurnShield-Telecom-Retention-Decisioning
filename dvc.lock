@@ -180,3 +180,69 @@ stages:
       hash: md5
       md5: 00533c4f24076069c920ce1bca76ef80
       size: 1134
+  uplift_training:
+    cmd: python -m src.components.uplift_trainer
+    deps:
+    - path: data/campaign_simulation_src
+      hash: md5
+      md5: 65ce62a095294da954e2ddf49e620086.dir
+      size: 3306565
+      nfiles: 4
+    - path: src/components/uplift_trainer.py
+      hash: md5
+      md5: eeb2819a645d3164f7dea66abfeb447c
+      size: 14405
+    params:
+      params.yaml:
+        base.seed: 42
+        uplift:
+          two_model_lr:
+            C: 0.1
+            max_iter: 1000
+          xgb_classifier:
+            n_estimators: 200
+            max_depth: 2
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+            min_child_weight: 10
+            reg_lambda: 5
+          xlearner_outcome:
+            n_estimators: 200
+            max_depth: 2
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+            min_child_weight: 10
+            reg_lambda: 5
+          xlearner_effect:
+            n_estimators: 150
+            max_depth: 2
+            learning_rate: 0.05
+            subsample: 0.8
+            colsample_bytree: 0.8
+            min_child_weight: 20
+            reg_lambda: 10
+          eval_top_fraction: 0.2
+    outs:
+    - path: artifacts/two_model_uplift_src.pkl
+      hash: md5
+      md5: db32782604e0e2dc20150eba55c0329c
+      size: 374859
+    - path: artifacts/uplift_model_config_src.json
+      hash: md5
+      md5: 42c1918a661e91730a7b7c200002a0f9
+      size: 1746
+    - path: artifacts/x_learner_src.pkl
+      hash: md5
+      md5: fc5bfc5f7c3173d89cba1bd2cfccb0ab
+      size: 2555899
+    - path: data/uplift_src
+      hash: md5
+      md5: 988f465aa8e5d1ce68e3fdbf99309b27.dir
+      size: 1741700
+      nfiles: 1
+    - path: reports/uplift_evaluation_src.json
+      hash: md5
+      md5: 3610ab97f5fca78ad68c2b99081245e2
+      size: 1221

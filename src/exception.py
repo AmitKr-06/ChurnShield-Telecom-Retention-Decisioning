@@ -73,6 +73,7 @@ class DataTransformationError(PipelineError): """Data transformation stage faile
 class ModelTrainingError(PipelineError): """Model training stage failed."""
 class ParityCheckError(ValidationError): """The src model's output differs from the notebook reference."""
 class SimulationError(PipelineError): """Campaign simulation stage failed."""
+class UpliftTrainingError(PipelineError): """Uplift training stage failed."""
 
 def wrap_error(error: Exception, exc_class=ChurnShieldError, message: str = None,
                error_detail=sys) -> ChurnShieldError:

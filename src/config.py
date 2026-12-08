@@ -20,6 +20,8 @@ from src.constants import (
     VAL_FRACTION_OF_TEMP, VALIDATION_REPORT_PATH, CHURN_META_SRC_PATH, CHURN_METRICS_SRC_PATH, CHURN_PIPELINE_PATH,
     CHURN_PIPELINE_SRC_PATH, CHURN_THRESHOLD, CHURN_THRESHOLD_PATH, PARITY_ATOL, XGB_PARAMS, ARMS, SIM_CAMPAIGN_FILE,
     SIM_CAMPAIGN_MULTI_FILE, SIM_DIR, SIM_PARAMS, SIM_REPORT_PATH, SIM_SRC_DIR, SIM_TRUTH_FILE, SIM_TRUTH_MULTI_FILE, SLUGS,
+    TWO_MODEL_SRC_PATH, UPLIFT_CONFIG_SRC_PATH, UPLIFT_EVAL_PATH, UPLIFT_PARAMS, UPLIFT_SCORES_FILE, UPLIFT_SRC_DIR,
+    X_LEARNER_SRC_PATH
 )
 from src.exception import ConfigError
 from src.logger import get_logger
@@ -164,6 +166,52 @@ def get_campaign_simulation_config() -> CampaignSimulationConfig:
         parity_atol=PARITY_ATOL,
     )
 
+@dataclass(frozen=True)
+class UpliftTrainerConfig:
+    campaign_path: Path
+    truth_path: Path
+    campaign_multi_path: Path
+    truth_multi_path: Path
+    features: List[str]
+    numeric_cols: List[str]
+    categorical_cols: List[str]
+    id_col: str
+    seed: int
+    uplift_params: dict
+    arms: List[str]
+    slugs: List[str]
+    two_model_path: Path
+    x_learner_path: Path
+    config_path: Path
+    scores_path: Path
+    eval_path: Path
+    reference_scores_path: Path        # notebook 03 file, used only for the parity check
+    parity_atol: float
+
+
+def get_uplift_trainer_config() -> UpliftTrainerConfig:
+    create_directories()
+    return UpliftTrainerConfig(
+        campaign_path=SIM_SRC_DIR / SIM_CAMPAIGN_FILE,
+        truth_path=SIM_SRC_DIR / SIM_TRUTH_FILE,
+        campaign_multi_path=SIM_SRC_DIR / SIM_CAMPAIGN_MULTI_FILE,
+        truth_multi_path=SIM_SRC_DIR / SIM_TRUTH_MULTI_FILE,
+        features=FEATURES,
+        numeric_cols=NUMERIC_COLS,
+        categorical_cols=CATEGORICAL_COLS,
+        id_col=ID_COL,
+        seed=SEED,
+        uplift_params=UPLIFT_PARAMS,
+        arms=ARMS,
+        slugs=SLUGS,
+        two_model_path=TWO_MODEL_SRC_PATH,
+        x_learner_path=X_LEARNER_SRC_PATH,
+        config_path=UPLIFT_CONFIG_SRC_PATH,
+        scores_path=UPLIFT_SRC_DIR / UPLIFT_SCORES_FILE,
+        eval_path=UPLIFT_EVAL_PATH,
+        reference_scores_path=SIM_DIR / UPLIFT_SCORES_FILE,
+        parity_atol=PARITY_ATOL,
+    )
 
 
 # Helpers
