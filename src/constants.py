@@ -51,7 +51,6 @@ TWO_MODEL_PATH = ARTIFACTS_DIR / "two_model_uplift.pkl"           # notebook 03
 X_LEARNER_PATH = ARTIFACTS_DIR / "x_learner.pkl"                  # notebook 03
 UPLIFT_CONFIG_PATH = ARTIFACTS_DIR / "uplift_model_config.json"   # notebook 03
 OPTIMIZER_CONFIG_PATH = ARTIFACTS_DIR / "optimizer_config.json"   # notebook 04
-PREPROCESSOR_PATH = ARTIFACTS_DIR / "preprocessor.joblib"         # used by src/data transformation
 FEATURE_NAMES_PATH = ARTIFACTS_DIR / "feature_names_src.csv"
 
 # Columns

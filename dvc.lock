@@ -1,0 +1,118 @@
+schema: '2.0'
+stages:
+  data_ingestion:
+    cmd: python -m src.components.data_ingestion
+    deps:
+    - path: data/raw/telco_churn.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: src/components/data_ingestion.py
+      hash: md5
+      md5: 870c5224632a6f2b07be44a1eb20ea28
+      size: 3534
+    params:
+      params.yaml:
+        base.seed: 42
+        ingestion.test_size: 0.3
+        ingestion.val_fraction: 0.5
+    outs:
+    - path: data/ingested
+      hash: md5
+      md5: 2ce82bcf0ee4d454702909e6481327e1.dir
+      size: 978807
+      nfiles: 3
+  data_validation:
+    cmd: python -m src.components.data_validation
+    deps:
+    - path: data/ingested
+      hash: md5
+      md5: 2ce82bcf0ee4d454702909e6481327e1.dir
+      size: 978807
+      nfiles: 3
+    - path: src/components/data_validation.py
+      hash: md5
+      md5: 8f443de1a417fa56699dace43c508f52
+      size: 8592
+    outs:
+    - path: reports/data_validation_report.json
+      hash: md5
+      md5: 61334ff021e384d5d636ae75bdb95d7e
+      size: 394
+  data_transformation:
+    cmd: python -m src.components.data_transformation
+    deps:
+    - path: data/ingested
+      hash: md5
+      md5: 2ce82bcf0ee4d454702909e6481327e1.dir
+      size: 978807
+      nfiles: 3
+    - path: reports/data_validation_report.json
+      hash: md5
+      md5: 61334ff021e384d5d636ae75bdb95d7e
+      size: 394
+    - path: src/components/data_transformation.py
+      hash: md5
+      md5: 1184e2b6eb77148578eeb37cefd2601f
+      size: 8972
+    outs:
+    - path: artifacts/feature_names_src.csv
+      hash: md5
+      md5: f5104b95996d9806585f77c7d1b04500
+      size: 1170
+    - path: artifacts/preprocessor_src.joblib
+      hash: md5
+      md5: 9e78c887ef1301879803a0e88285de81
+      size: 7126
+    - path: data/processed_src
+      hash: md5
+      md5: b3e8d691336aa40fdcf3c25abed17666.dir
+      size: 1817536
+      nfiles: 4
+    - path: reports/transformation_summary.csv
+      hash: md5
+      md5: f972a6fb6090f503e456cb14bdedec9e
+      size: 148
+  model_training:
+    cmd: python -m src.components.model_trainer
+    deps:
+    - path: data/processed_src
+      hash: md5
+      md5: b3e8d691336aa40fdcf3c25abed17666.dir
+      size: 1817536
+      nfiles: 4
+    - path: src/components/data_transformation.py
+      hash: md5
+      md5: 1184e2b6eb77148578eeb37cefd2601f
+      size: 8972
+    - path: src/components/model_trainer.py
+      hash: md5
+      md5: 9a95d1b75f09e453cc73740c63e54730
+      size: 6642
+    params:
+      params.yaml:
+        base.seed: 42
+        model.threshold: 0.3
+        model.xgb:
+          n_estimators: 418
+          max_depth: 2
+          learning_rate: 0.029994793096631372
+          subsample: 0.8976170571996461
+          colsample_bytree: 0.7581501741505976
+          min_child_weight: 8
+          reg_lambda: 0.9943613170753106
+          scale_pos_weight: 1
+          base_score: 0.5
+    outs:
+    - path: artifacts/churn_pipeline_src.pkl
+      hash: md5
+      md5: 10dcb6092f6d40814575846517425844
+      size: 382370
+    - path: artifacts/churn_threshold_src.json
+      hash: md5
+      md5: 0a6a498b606bf0e1f6f990abb07aaf62
+      size: 1310
+    - path: reports/churn_metrics_src.json
+      hash: md5
+      md5: 6954670a38d6d2e795562642460fc5b3
+      size: 410

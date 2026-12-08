@@ -1,0 +1,20 @@
+base:
+  seed: 42
+
+ingestion:
+  test_size: 0.30
+  val_fraction: 0.50
+
+model:
+  threshold: 0.30
+  parity_atol: 0.001
+  xgb:
+    n_estimators: 418
+    max_depth: 2
+    learning_rate: 0.029994793096631372
+    subsample: 0.8976170571996461
+    colsample_bytree: 0.7581501741505976
+    min_child_weight: 8
+    reg_lambda: 0.9943613170753106
+    scale_pos_weight: 1
+    base_score: 0.5
