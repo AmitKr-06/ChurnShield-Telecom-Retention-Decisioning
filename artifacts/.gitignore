@@ -2,3 +2,10 @@
 /feature_names_src.csv
 /churn_pipeline_src.pkl
 /churn_threshold_src.json
+/churn_pipeline.pkl
+/churn_model.pkl
+/churn_preprocessor.pkl
+/two_model_uplift.pkl
+/x_learner.pkl
+/offer_optimizer.pkl
+/preprocessor.joblib

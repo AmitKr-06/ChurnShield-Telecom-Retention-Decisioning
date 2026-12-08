@@ -1,0 +1,4 @@
+split,rows,columns,missing_cells,churn_rate,total_charges_filled
+train,4930,19,0,0.2653,7
+validation,1056,19,0,0.2652,2
+test,1057,19,0,0.2658,2
