@@ -1,7 +1,10 @@
-feature
+0
 num__tenure
 num__MonthlyCharges
 num__TotalCharges
+num__avg_monthly_spend
+num__charge_gap
+num__total_service_count
 cat__SeniorCitizen_No
 cat__SeniorCitizen_Yes
 cat__Partner_No
@@ -41,3 +44,7 @@ cat__PaymentMethod_Bank transfer (automatic)
 cat__PaymentMethod_Credit card (automatic)
 cat__PaymentMethod_Electronic check
 cat__PaymentMethod_Mailed check
+cat__tenure_group_0-12
+cat__tenure_group_13-24
+cat__tenure_group_25-48
+cat__tenure_group_49-72
