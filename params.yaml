@@ -77,3 +77,12 @@ optimization:
   shrink: 0.8
   uplift_safety_margin: 0.01
   solver_time_limit: 120
+
+experiments:
+  primary_budget: 30000
+  replications: 500
+  bootstrap_resamples: 2000
+  seed_offsets:
+    pilot: 10
+    strategies: 20
+    repeats: 30

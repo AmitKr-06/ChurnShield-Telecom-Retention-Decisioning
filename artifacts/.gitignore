@@ -13,3 +13,4 @@
 /x_learner_src.pkl
 /uplift_model_config_src.json
 /optimizer_config_src.json
+/experiment_config_src.json

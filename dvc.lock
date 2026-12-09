@@ -297,3 +297,63 @@ stages:
       hash: md5
       md5: cb5d7619deef810cfbec6d7dbdef09f4
       size: 2563
+  experiment_analysis:
+    cmd: python -m src.components.experiment_analysis
+    deps:
+    - path: data/campaign_simulation_src
+      hash: md5
+      md5: 65ce62a095294da954e2ddf49e620086.dir
+      size: 3306565
+      nfiles: 4
+    - path: data/optimization_src
+      hash: md5
+      md5: 755b1163045fb081288f5ea2d0a3a891.dir
+      size: 785452
+      nfiles: 2
+    - path: src/components/experiment_analysis.py
+      hash: md5
+      md5: c7561e5d864efc549209ae737d31086d
+      size: 34012
+    params:
+      params.yaml:
+        base.seed: 42
+        experiments:
+          primary_budget: 30000
+          replications: 500
+          bootstrap_resamples: 2000
+          seed_offsets:
+            pilot: 10
+            strategies: 20
+            repeats: 30
+        optimization:
+          offer_cost:
+            d10: 100
+            d20: 200
+            upg: 150
+          budgets:
+          - 10000
+          - 20000
+          - 30000
+          - 50000
+          inr_per_unit: 83
+          margin: 0.25
+          horizon_months: 12
+          tenure_months_slope: 0.2
+          max_months: 30
+          shrink: 0.8
+          uplift_safety_margin: 0.01
+          solver_time_limit: 120
+    outs:
+    - path: artifacts/experiment_config_src.json
+      hash: md5
+      md5: 32bcd9a7211b81b1b4919ac011143fd4
+      size: 641
+    - path: data/experiments_src
+      hash: md5
+      md5: 94f63ef30cbecb8cb4df1cc456fe737f.dir
+      size: 327545
+      nfiles: 8
+    - path: reports/experiments_summary_src.json
+      hash: md5
+      md5: 08958923a5f3dfe84dd7b202d5e32335
+      size: 2799

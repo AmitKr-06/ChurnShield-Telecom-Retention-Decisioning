@@ -55,6 +55,12 @@ UPLIFT_CONFIG_PATH = ARTIFACTS_DIR / "uplift_model_config.json"   # notebook 03
 OPTIMIZER_CONFIG_PATH = ARTIFACTS_DIR / "optimizer_config.json"   # notebook 04
 FEATURE_NAMES_PATH = ARTIFACTS_DIR / "feature_names_src.csv"
 
+EXP_PARAMS = PARAMS["experiments"]
+EXP_DIR = DATA_DIR / "experiments"                       # notebook 05 outputs 
+EXP_SRC_DIR = DATA_DIR / "experiments_src"               # src pipeline output
+EXP_SUMMARY_PATH = REPORTS_DIR / "experiments_summary_src.json"
+EXPERIMENT_CONFIG_SRC_PATH = ARTIFACTS_DIR / "experiment_config_src.json"
+
 UPLIFT_PARAMS = PARAMS["uplift"]
 UPLIFT_SCORES_FILE = "customer_uplift_scores.csv"
 TWO_MODEL_SRC_PATH = ARTIFACTS_DIR / "two_model_uplift_src.pkl"

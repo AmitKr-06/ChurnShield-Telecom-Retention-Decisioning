@@ -22,7 +22,8 @@ from src.constants import (
     SIM_CAMPAIGN_MULTI_FILE, SIM_DIR, SIM_PARAMS, SIM_REPORT_PATH, SIM_SRC_DIR, SIM_TRUTH_FILE, SIM_TRUTH_MULTI_FILE, SLUGS,
     TWO_MODEL_SRC_PATH, UPLIFT_CONFIG_SRC_PATH, UPLIFT_EVAL_PATH, UPLIFT_PARAMS, UPLIFT_SCORES_FILE, UPLIFT_SRC_DIR,
     X_LEARNER_SRC_PATH, BUDGETS, OFFER_COST, OFFER_NAME, OFFERS, OPT_ASSIGNMENTS_FILE, OPT_DIR, OPT_MATRIX_FILE, OPT_PARAMS,
-    OPT_SRC_DIR, OPT_SUMMARY_PATH, OPTIMIZER_CONFIG_SRC_PATH
+    OPT_SRC_DIR, OPT_SUMMARY_PATH, OPTIMIZER_CONFIG_SRC_PATH,
+    DEFAULT_OFFER, EXP_DIR, EXP_PARAMS, EXP_SRC_DIR, EXP_SUMMARY_PATH, EXPERIMENT_CONFIG_SRC_PATH,
 )
 from src.exception import ConfigError
 from src.logger import get_logger
@@ -255,6 +256,53 @@ def get_offer_optimizer_config() -> OfferOptimizerConfig:
         reference_assignments_path=OPT_DIR / OPT_ASSIGNMENTS_FILE,
     )
 
+@dataclass(frozen=True)
+class ExperimentConfig:
+    campaign_multi_path: Path
+    truth_multi_path: Path
+    matrix_path: Path
+    assignments_path: Path
+    features: List[str]
+    seed: int
+    slugs: List[str]
+    arms: List[str]
+    offers: List[str]
+    offer_name: Dict[str, str]
+    default_offer: str
+    budgets: List[int]
+    opt_params: dict
+    exp_params: dict
+    output_dir: Path
+    summary_path: Path
+    config_path: Path
+    reference_summary_path: Path           # notebook 05 files, used only for the parity check
+    reference_participants_path: Path
+
+
+def get_experiment_config() -> ExperimentConfig:
+    create_directories()
+    return ExperimentConfig(
+        campaign_multi_path=SIM_SRC_DIR / SIM_CAMPAIGN_MULTI_FILE,
+        truth_multi_path=SIM_SRC_DIR / SIM_TRUTH_MULTI_FILE,
+        matrix_path=OPT_SRC_DIR / OPT_MATRIX_FILE,
+        assignments_path=OPT_SRC_DIR / OPT_ASSIGNMENTS_FILE,
+        features=FEATURES,
+        seed=SEED,
+        slugs=SLUGS,
+        arms=ARMS,
+        offers=OFFERS,
+        offer_name=OFFER_NAME,
+        default_offer=DEFAULT_OFFER,
+        budgets=BUDGETS,
+        opt_params=OPT_PARAMS,
+        exp_params=EXP_PARAMS,
+        output_dir=EXP_SRC_DIR,
+        summary_path=EXP_SUMMARY_PATH,
+        config_path=EXPERIMENT_CONFIG_SRC_PATH,
+        reference_summary_path=REPORTS_DIR / "ab_test_summary.csv",
+        reference_participants_path=EXP_DIR / "campaign_experiment_results.csv",
+    )
+
 
 # Helpers
 
@@ -265,7 +313,7 @@ def _check_fraction(value: float, name: str) -> None:
 
 def create_directories() -> None:
     """Creates every folder the pipeline writes to (safe to call many times)."""
-    for folder in [INGESTED_DIR, PROCESSED_DIR, ARTIFACTS_DIR, REPORTS_DIR, FIGURES_DIR, OPT_SRC_DIR]:
+    for folder in [INGESTED_DIR, PROCESSED_DIR, ARTIFACTS_DIR, REPORTS_DIR, FIGURES_DIR, OPT_SRC_DIR, EXP_SRC_DIR]:
         folder.mkdir(parents=True, exist_ok=True)
 
 

@@ -92,3 +92,20 @@ stages:
     metrics:
       - reports/optimization_summary_src.json:
           cache: false
+
+  experiment_analysis:
+    cmd: python -m src.components.experiment_analysis
+    deps:
+      - data/optimization_src
+      - data/campaign_simulation_src
+      - src/components/experiment_analysis.py
+    params:
+      - base.seed
+      - optimization
+      - experiments
+    outs:
+      - data/experiments_src
+      - artifacts/experiment_config_src.json
+    metrics:
+      - reports/experiments_summary_src.json:
+          cache: false

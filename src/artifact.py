@@ -66,3 +66,12 @@ class OfferOptimizerArtifact:
     shapes: dict
     results: dict
     parity: dict
+
+@dataclass
+class ExperimentArtifact:
+    output_dir: Path
+    summary_path: Path
+    config_path: Path
+    shapes: dict
+    summary: dict
+    parity: dict
