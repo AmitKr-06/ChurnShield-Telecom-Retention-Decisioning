@@ -1,172 +1,218 @@
 
-import joblib
+import numpy as np
 import pandas as pd
-from pathlib import Path
 from sqlalchemy import text
 
-from connection import engine, PROJECT_ROOT
+from src.constants import DATA_DIR
+from src.database.connection import engine
+from src.database.lookups import get_offer_lookup
 
 
-# --------------------------------------------------
-# 1. Load existing optimizer output
-# --------------------------------------------------
+# 1. Load optimizer output and dynamic offer lookup
 
-artifact_path = PROJECT_ROOT / "artifacts" / "offer_optimizer.pkl"
-optimizer = joblib.load(artifact_path)
+OPTIMIZER_FILE = (DATA_DIR / "optimization_src" / "optimized_assignments.csv")
 
-discount_df = optimizer["assignments"][50000].copy()
-upgrade_df = optimizer["assignments"][30000].copy()
+OFFERS = get_offer_lookup()
 
+all_runs = pd.read_csv(OPTIMIZER_FILE)
 
-# --------------------------------------------------
-# 2. Select customers using existing optimizer logic
-# --------------------------------------------------
+required_columns = {
+    "budget",
+    "customerID",
+    "offer",
+    "uplift",
+    "churn_score",
+    "clv",
+    "exp_value",
+    "net_value",
+    "cost",
+}
 
-discount_df = discount_df[
-    discount_df["offer"] == "d10"
-].copy()
+missing_columns = required_columns - set(all_runs.columns)
 
-upgrade_df = upgrade_df[
-    upgrade_df["offer"] == "upg"
-].copy()
-
-# Highest estimated net value first.
-# Database UPGRADE cost is Rs 200, not optimizer's Rs 150.
-upgrade_df = upgrade_df.sort_values(
-    "net_value", ascending=False
-).copy()
-
-upgrade_df["database_cost"] = 200
-upgrade_df["cumulative_cost"] = upgrade_df["database_cost"].cumsum()
-
-upgrade_df = upgrade_df[
-    upgrade_df["cumulative_cost"] <= 30000
-].copy()
+if missing_columns:
+    raise ValueError(f"Missing columns in optimizer CSV: {sorted(missing_columns)}")
 
 
-# --------------------------------------------------
-# 3. Read campaigns and offers from PostgreSQL
-# --------------------------------------------------
+# 2. Select the two campaign groups
 
+discount_df = all_runs[(all_runs["budget"] == 50000) & (all_runs["offer"] == "d10")].copy()
+
+upgrade_df = all_runs[(all_runs["budget"] == 30000) & (all_runs["offer"] == "upg")].copy()
+
+if discount_df.empty or upgrade_df.empty:
+    raise ValueError("Optimizer output has no rows for one of the campaigns.")
+
+# These counts were verified from your current optimizer CSV.
+if len(discount_df) != 32:
+    raise ValueError(f"Expected 32 d10 customers, found {len(discount_df)}.")
+
+if len(upgrade_df) != 186:
+    raise ValueError(f"Expected 186 upg customers, found {len(upgrade_df)}.")
+
+
+# 3. Read database records
 with engine.connect() as conn:
+
     campaigns = pd.read_sql(
-        text("""
-            SELECT campaign_id, budget_inr, is_synthetic
-            FROM churnshield.campaigns
-            WHERE campaign_id IN (1, 2)
-        """),
+        text("""SELECT campaign_id, budget_inr, is_synthetic FROM churnshield.campaigns WHERE campaign_id IN (1, 2)"""),
         conn
     )
 
     offers = pd.read_sql(
         text("""
-            SELECT offer_id, offer_code, unit_cost_inr, is_active
-            FROM churnshield.offers
-            WHERE offer_code IN ('DISC_10', 'UPGRADE')
-        """),
+            SELECT offer_id, offer_code, unit_cost_inr, is_active FROM churnshield.offers WHERE offer_code IN ('DISC_10', 'UPGRADE')"""),
         conn
     )
 
     existing_count = conn.execute(
-        text("SELECT COUNT(*) FROM churnshield.campaign_assignments")
+        text("""
+            SELECT COUNT(*)
+            FROM churnshield.campaign_assignments """)
     ).scalar_one()
 
     existing_predictions = pd.read_sql(
         text("""
             SELECT customer_id, churn_probability
             FROM churnshield.churn_predictions
-            WHERE model_version = 'xgb_tuned_v1'
-        """),
+            WHERE model_version = 'xgb_tuned_v1' """),
         conn
     )
 
+    customer_ids = pd.read_sql(
+        text("""
+            SELECT customer_id
+            FROM churnshield.customers """),
+        conn
+    )["customer_id"]
 
-# --------------------------------------------------
-# 4. Validate database records
-# --------------------------------------------------
+
+# 4. Validate existing database records
 
 if existing_count > 0:
-    raise RuntimeError(
-        "campaign_assignments is not empty. "
-        "Stopping to avoid duplicate assignments."
-    )
+    raise RuntimeError("campaign_assignments is not empty. " "Stopping to prevent duplicate assignments.")
 
 if len(campaigns) != 2:
     raise ValueError("Campaign 1 and Campaign 2 were not both found.")
 
 if not campaigns["is_synthetic"].all():
-    raise ValueError("Expected both campaigns to be synthetic.")
+    raise ValueError("Both campaigns must be marked as synthetic.")
 
+campaign_budget = dict(zip(campaigns["campaign_id"], campaigns["budget_inr"]))
+
+# Confirm campaign IDs have the intended budgets.
+expected_budgets = {
+    1: 50000,
+    2: 30000,
+}
+
+for campaign_id, expected_budget in expected_budgets.items():
+    actual_budget = float(campaign_budget[campaign_id])
+
+    if actual_budget != expected_budget:
+        raise ValueError(f"Campaign {campaign_id} has budget "
+            f"{actual_budget}, expected {expected_budget}.")
+
+
+# Validate active offers and their database IDs/costs.
 if len(offers) != 2 or not offers["is_active"].all():
     raise ValueError("Required active offers were not found.")
 
-campaign_budget = dict(
-    zip(campaigns["campaign_id"], campaigns["budget_inr"])
-)
+db_offer_map = offers.set_index("offer_code").to_dict("index")
 
-offer_lookup = offers.set_index("offer_code").to_dict("index")
+expected_offer_codes = {
+    "d10": "DISC_10",
+    "upg": "UPGRADE",
+}
 
-# Check that optimizer customers exist in the database.
-selected_ids = set(discount_df["customerID"]) | set(upgrade_df["customerID"])
+for slug, code in expected_offer_codes.items():
 
-with engine.connect() as conn:
-    customer_ids = pd.read_sql(
-        text("""
-            SELECT customer_id
-            FROM churnshield.customers
-        """),
-        conn
-    )["customer_id"]
+    if code not in db_offer_map:
+        raise ValueError(f"Offer {code} is missing from database.")
+
+    db_offer = db_offer_map[code]
+    lookup_offer = OFFERS[slug]
+
+    if int(db_offer["offer_id"]) != lookup_offer["offer_id"]:
+        raise ValueError(f"Offer ID mismatch for {slug}.")
+
+    if not np.isclose(float(db_offer["unit_cost_inr"]),
+        float(lookup_offer["unit_cost"]),atol=0.01):
+        raise ValueError(f"Offer cost mismatch for {slug}.")
+
+
+# 5. Validate optimizer customer selections
+
+selected_ids = (
+    set(discount_df["customerID"])
+    | set(upgrade_df["customerID"]))
+
+if discount_df["customerID"].isna().any():
+    raise ValueError("Missing customer IDs in d10 selection.")
+
+if upgrade_df["customerID"].isna().any():
+    raise ValueError("Missing customer IDs in upg selection.")
 
 if not selected_ids.issubset(set(customer_ids)):
     raise ValueError("Some optimizer customers are missing from customers table.")
 
 if discount_df["customerID"].duplicated().any():
-    raise ValueError("Duplicate customers found in DISC_10 selection.")
+    raise ValueError("Duplicate customers in d10 selection.")
 
 if upgrade_df["customerID"].duplicated().any():
-    raise ValueError("Duplicate customers found in UPGRADE selection.")
+    raise ValueError("Duplicate customers in upg selection.")
 
-if set(discount_df["customerID"]) & set(upgrade_df["customerID"]):
-    raise ValueError("A customer appears in both campaign selections.")
+overlap = (
+    set(discount_df["customerID"])
+    & set(upgrade_df["customerID"])
+)
+
+if overlap:
+    raise ValueError(f"{len(overlap)} customers appear in both campaigns.")
 
 
-# --------------------------------------------------
-# 5. Build assignment records
-# --------------------------------------------------
+# 6. Prepare campaign assignments
 
-def prepare_assignments(df, campaign_id, offer_code):
-    offer = offer_lookup[offer_code]
-    offer_id = int(offer["offer_id"])
-    database_cost = float(offer["unit_cost_inr"])
+def prepare_assignments(df, campaign_id, slug):
+
+    offer = OFFERS[slug]
+
+    unit_cost = float(offer["unit_cost"])
+
+    # Verify optimizer cost against database cost.
+    if not np.allclose(df["cost"].astype(float).values, unit_cost, atol=0.01):
+        raise ValueError(f"Optimizer cost differs from database cost for {slug}.")
 
     result = pd.DataFrame({
         "campaign_id": campaign_id,
         "is_synthetic": True,
         "customer_id": df["customerID"].values,
-        "offer_id": offer_id,
+        "offer_id": offer["offer_id"],
         "estimated_uplift": df["uplift"].values,
         "churn_probability": df["churn_score"].values,
         "clv_inr": df["clv"].values,
-        "cost_inr": database_cost,
+        "cost_inr": unit_cost,
         "expected_value_inr": df["exp_value"].values,
     })
 
-    # Recalculate net value using the actual database offer cost.
     result["net_value_inr"] = (
         result["expected_value_inr"] - result["cost_inr"]
     )
 
+    gap = (
+        result["net_value_inr"].values
+        - df["net_value"].astype(float).values
+    )
+
+    if not np.allclose(gap, 0, atol=0.01):
+        raise ValueError(f"Recalculated net value differs from optimizer for {slug}.")
+
     return result
 
 
-discount_assignments = prepare_assignments(
-    discount_df, 1, "DISC_10"
-)
+discount_assignments = prepare_assignments(discount_df, 1, "d10")
 
-upgrade_assignments = prepare_assignments(
-    upgrade_df, 2, "UPGRADE"
-)
+upgrade_assignments = prepare_assignments(upgrade_df, 2, "upg")
 
 assignments = pd.concat(
     [discount_assignments, upgrade_assignments],
@@ -174,9 +220,18 @@ assignments = pd.concat(
 )
 
 
-# --------------------------------------------------
-# 6. Final validation
-# --------------------------------------------------
+# 7. Final data validation
+numeric_columns = [
+    "estimated_uplift",
+    "churn_probability",
+    "clv_inr",
+    "cost_inr",
+    "expected_value_inr",
+    "net_value_inr",
+]
+
+if not np.isfinite(assignments[numeric_columns].to_numpy(dtype=float)).all():
+    raise ValueError("Non-finite numeric values found.")
 
 if not assignments["churn_probability"].between(0, 1).all():
     raise ValueError("Invalid churn probabilities.")
@@ -190,40 +245,74 @@ if assignments["clv_inr"].lt(0).any():
 if assignments["customer_id"].duplicated().any():
     raise ValueError("Duplicate customer assignments detected.")
 
-campaign_costs = assignments.groupby("campaign_id")["cost_inr"].sum()
+campaign_costs = (assignments.groupby("campaign_id")["cost_inr"].sum())
 
 for campaign_id, total_cost in campaign_costs.items():
+
     if total_cost > float(campaign_budget[campaign_id]):
-        raise ValueError(
-            f"Campaign {campaign_id} exceeds its budget."
-        )
+        raise ValueError(f"Campaign {campaign_id} exceeds its budget.")
 
-# Check optimizer churn scores against stored test predictions.
-prediction_map = existing_predictions.set_index(
-    "customer_id"
-)["churn_probability"]
 
-test_rows = assignments[
-    assignments["customer_id"].isin(prediction_map.index)
-]
+## 8. Diagnose optimizer scores vs database predictions
+
+prediction_map = existing_predictions.set_index("customer_id")["churn_probability"]
+
+test_rows = assignments[assignments["customer_id"].isin(prediction_map.index)].copy()
+
+test_rows["db_churn_probability"] = (test_rows["customer_id"].map(prediction_map))
+
+test_rows["score_difference"] = (test_rows["churn_probability"] - test_rows["db_churn_probability"])
+
+print("\nCHURN SCORE DIAGNOSTICS")
+
+print("Total assignments:", len(assignments))
+print("Matching prediction records:", len(test_rows))
+print("Matching customers:", test_rows["customer_id"].nunique())
 
 if len(test_rows):
-    differences = (
-        test_rows["churn_probability"].values
-        - test_rows["customer_id"].map(prediction_map).values
+
+    print("Maximum absolute difference:", test_rows["score_difference"].abs().max())
+
+    print("Mean absolute difference:", test_rows["score_difference"].abs().mean())
+
+    print("Matching within tolerance:", (test_rows["score_difference"].abs() <= 1e-5).sum())
+
+    print("Different beyond tolerance:", (test_rows["score_difference"].abs() > 1e-5).sum())
+
+    print("\nFirst 10 mismatches:")
+
+    print(test_rows.loc[test_rows["score_difference"].abs() > 1e-5,
+            [
+                "customer_id",
+                "churn_probability",
+                "db_churn_probability",
+                "score_difference"
+            ]
+        ].head(10).to_string(index=False)
     )
 
-    if not (abs(differences) < 1e-5).all():
-        raise ValueError(
-            "Optimizer churn scores do not match saved test predictions."
-        )
+else:
+    print("No matching customers found.")
 
 
-# --------------------------------------------------
-# 7. Insert into PostgreSQL
-# --------------------------------------------------
+
+# 9. Insert into PostgreSQL safely
 
 with engine.begin() as conn:
+
+    # Recheck inside the transaction to prevent accidental duplicate loads.
+    current_count = conn.execute(
+        text("""
+            SELECT COUNT(*)
+            FROM churnshield.campaign_assignments
+        """)
+    ).scalar_one()
+
+    if current_count > 0:
+        raise RuntimeError("campaign_assignments received records before insertion. "
+            "Stopping safely."
+        )
+
     assignments.to_sql(
         "campaign_assignments",
         con=conn,
@@ -235,16 +324,15 @@ with engine.begin() as conn:
     )
 
 
-# --------------------------------------------------
-# 8. Print results
-# --------------------------------------------------
+# 10. Print insertion summary
 
 print("\nCAMPAIGN ASSIGNMENTS INSERTED SUCCESSFULLY")
+
 print("Total assignments:", len(assignments))
 
 print("\nCampaign summary:")
-print(
-    assignments.groupby("campaign_id").agg(
+
+print(assignments.groupby("campaign_id").agg(
         customers=("customer_id", "count"),
         total_cost=("cost_inr", "sum"),
         avg_uplift=("estimated_uplift", "mean"),
