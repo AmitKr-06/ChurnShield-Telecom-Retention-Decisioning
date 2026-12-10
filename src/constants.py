@@ -17,9 +17,7 @@ SEED = PARAMS["base"]["seed"]
 # Folders
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
-INGESTED_DIR = DATA_DIR / "ingested"              # raw rows after the split, nothing cleaned yet
-PROCESSED_DIR = DATA_DIR / "processed"            # cleaned data used for modelling (same as the notebooks)
-SIM_DIR = DATA_DIR / "campaign_simulation"        # notebook 03 outputs
+INGESTED_DIR = DATA_DIR / "ingested"              # raw rows after the split, nothing cleaned yet           
 OPT_DIR = DATA_DIR / "optimization"               # notebook 04 outputs
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 REPORTS_DIR = PROJECT_ROOT / "reports"
