@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 
@@ -11,6 +10,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # Load environment variables
 load_dotenv(PROJECT_ROOT / ".env")
+
+# Fail fast if required settings are missing
+_missing = [k for k in ("PGUSER", "PGPASSWORD", "PGDATABASE") if not os.getenv(k)]
+if _missing:
+    raise RuntimeError(f"Missing environment variables in .env: {_missing}")
 
 # Read PostgreSQL settings
 DATABASE_URL = URL.create(
@@ -26,8 +30,9 @@ DATABASE_URL = URL.create(
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
-    connect_args={"options": "-csearch_path=churnshield"}
+    connect_args={"options": "-csearch_path=churnshield"},
 )
+
 
 def test_connection():
     """Check PostgreSQL database connectivity."""
