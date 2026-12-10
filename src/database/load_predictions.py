@@ -2,7 +2,8 @@
 import pandas as pd
 from sqlalchemy import text
 
-from connection import engine, PROJECT_ROOT
+from src.database.connection import engine
+from src.constants import PROJECT_ROOT
 
 # Load generated predictions
 file_path = PROJECT_ROOT / "data" / "processed" / "test_predictions.csv"
