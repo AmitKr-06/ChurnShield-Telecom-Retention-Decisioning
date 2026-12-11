@@ -75,3 +75,10 @@ class ExperimentArtifact:
     shapes: dict
     summary: dict
     parity: dict
+
+@dataclass
+class PredictionExportArtifact:
+    predictions_path: Path
+    shapes: dict
+    summary: dict
+    parity: dict

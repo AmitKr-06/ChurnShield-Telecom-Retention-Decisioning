@@ -75,6 +75,7 @@ class ParityCheckError(ValidationError): """The src model's output differs from 
 class SimulationError(PipelineError): """Campaign simulation stage failed."""
 class UpliftTrainingError(PipelineError): """Uplift training stage failed."""
 class ExperimentError(PipelineError): """Experiment analysis stage failed."""
+class PredictionExportError(PipelineError): """Prediction export stage failed."""
 
 def wrap_error(error: Exception, exc_class=ChurnShieldError, message: str = None,
                error_detail=sys) -> ChurnShieldError:

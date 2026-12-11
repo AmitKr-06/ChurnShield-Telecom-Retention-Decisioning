@@ -109,3 +109,16 @@ stages:
     metrics:
       - reports/experiments_summary_src.json:
           cache: false
+
+  prediction_export:
+    cmd: python -m src.components.prediction_export
+    deps:
+      - data/processed_src
+      - artifacts/churn_pipeline_src.pkl
+      - src/components/prediction_export.py
+    params:
+      - model.name
+      - model.version
+      - model.threshold
+    outs:
+      - data/predictions_src

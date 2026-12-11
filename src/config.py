@@ -22,8 +22,9 @@ from src.constants import (
     SIM_CAMPAIGN_MULTI_FILE, SIM_DIR, SIM_PARAMS, SIM_REPORT_PATH, SIM_SRC_DIR, SIM_TRUTH_FILE, SIM_TRUTH_MULTI_FILE, SLUGS,
     TWO_MODEL_SRC_PATH, UPLIFT_CONFIG_SRC_PATH, UPLIFT_EVAL_PATH, UPLIFT_PARAMS, UPLIFT_SCORES_FILE, UPLIFT_SRC_DIR,
     X_LEARNER_SRC_PATH, BUDGETS, OFFER_COST, OFFER_NAME, OFFERS, OPT_ASSIGNMENTS_FILE, OPT_DIR, OPT_MATRIX_FILE, OPT_PARAMS,
-    OPT_SRC_DIR, OPT_SUMMARY_PATH, OPTIMIZER_CONFIG_SRC_PATH,
-    DEFAULT_OFFER, EXP_DIR, EXP_PARAMS, EXP_SRC_DIR, EXP_SUMMARY_PATH, EXPERIMENT_CONFIG_SRC_PATH,
+    OPT_SRC_DIR, OPT_SUMMARY_PATH, OPTIMIZER_CONFIG_SRC_PATH,DEFAULT_OFFER, EXP_DIR, EXP_PARAMS, EXP_SRC_DIR, 
+    EXP_SUMMARY_PATH, EXPERIMENT_CONFIG_SRC_PATH, CHURN_MODEL_NAME, CHURN_MODEL_VERSION, NOTEBOOK_PROCESSED_DIR,
+    PREDICTIONS_FILE, PREDICTIONS_SRC_DIR
 )
 from src.exception import ConfigError
 from src.logger import get_logger
@@ -278,6 +279,32 @@ class ExperimentConfig:
     reference_summary_path: Path           # notebook 05 files, used only for the parity check
     reference_participants_path: Path
 
+@dataclass(frozen=True)
+class PredictionExportConfig:
+    test_path: Path
+    model_path: Path
+    features: List[str]
+    id_col: str
+    threshold: float
+    model_name: str
+    model_version: str
+    output_path: Path
+    reference_path: Path          # notebook file, used only for the parity check
+
+
+def get_prediction_export_config() -> PredictionExportConfig:
+    create_directories()
+    return PredictionExportConfig(
+        test_path=PROCESSED_DIR / TEST_FILE,
+        model_path=CHURN_PIPELINE_SRC_PATH,
+        features=FEATURES,
+        id_col=ID_COL,
+        threshold=CHURN_THRESHOLD,
+        model_name=CHURN_MODEL_NAME,
+        model_version=CHURN_MODEL_VERSION,
+        output_path=PREDICTIONS_SRC_DIR / PREDICTIONS_FILE,
+        reference_path=NOTEBOOK_PROCESSED_DIR / PREDICTIONS_FILE,
+    )
 
 def get_experiment_config() -> ExperimentConfig:
     create_directories()
