@@ -357,3 +357,30 @@ stages:
       hash: md5
       md5: 08958923a5f3dfe84dd7b202d5e32335
       size: 2799
+  prediction_export:
+    cmd: python -m src.components.prediction_export
+    deps:
+    - path: artifacts/churn_pipeline_src.pkl
+      hash: md5
+      md5: 10dcb6092f6d40814575846517425844
+      size: 382370
+    - path: data/processed_src
+      hash: md5
+      md5: b3e8d691336aa40fdcf3c25abed17666.dir
+      size: 1817536
+      nfiles: 4
+    - path: src/components/prediction_export.py
+      hash: md5
+      md5: fae4c2dbe75fbb7f1d0594db4d467096
+      size: 6022
+    params:
+      params.yaml:
+        model.name: XGB tuned
+        model.threshold: 0.3
+        model.version: xgb_tuned_v1
+    outs:
+    - path: data/predictions_src
+      hash: md5
+      md5: f9dcb8024974e38c28e93717b5f0b1c7.dir
+      size: 65124
+      nfiles: 1
