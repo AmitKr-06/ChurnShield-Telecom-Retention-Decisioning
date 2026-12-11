@@ -157,7 +157,9 @@ OPT_ASSIGNMENTS_FILE = "optimized_assignments.csv"
 OPT_SUMMARY_PATH = REPORTS_DIR / "optimization_summary_src.json"
 OPTIMIZER_CONFIG_SRC_PATH = ARTIFACTS_DIR / "optimizer_config_src.json"
 
-SIM_SRC_DIR = DATA_DIR / "campaign_simulation_src"     # src pipeline output (notebooks keep campaign_simulation)
+# Campaign simulation directories
+SIM_DIR = DATA_DIR / "campaign_simulation"          # Original Notebook 03 outputs
+SIM_SRC_DIR = DATA_DIR / "campaign_simulation_src"  # Separate src pipeline outputs
 
 SIM_PARAMS = PARAMS["simulation"]
 SIM_CAMPAIGN_FILE = "synthetic_campaign.csv"
