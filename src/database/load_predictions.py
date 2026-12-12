@@ -3,10 +3,10 @@ import pandas as pd
 from sqlalchemy import text
 
 from src.database.connection import engine
-from src.constants import PROJECT_ROOT
+from src.constants import PREDICTIONS_SRC_DIR, PREDICTIONS_FILE
 
 # Load generated predictions
-file_path = PROJECT_ROOT / "data" / "processed" / "test_predictions.csv"
+file_path = PREDICTIONS_SRC_DIR / PREDICTIONS_FILE
 df = pd.read_csv(file_path)
 
 expected_version = "xgb_tuned_v1"

@@ -380,87 +380,74 @@ def same_optional_number(expected, actual, atol=1e-8):
     )
 
 
+
 def verify_existing_participants(conn, expected_records):
     """Verify that existing database records match the prepared source."""
 
     existing_rows = conn.execute(
         text("""
             SELECT
-                experiment_id,
-                is_synthetic,
-                customer_id,
-                offer_id,
-                arm,
-                retained,
-                churn_probability,
-                clv_inr,
-                cost_inr
+                experiment_id, is_synthetic, customer_id,offer_id, 
+                arm, retained, churn_probability, clv_inr, cost_inr
             FROM churnshield.experiment_participants
         """)
     ).mappings().all()
 
-    expected_by_key = {(int(row["experiment_id"]), str(row["customer_id"])): row
+    expected_by_key = {
+        (int(row["experiment_id"]), str(row["customer_id"])): row
         for row in expected_records
     }
 
-    actual_by_key = {(int(row["experiment_id"]), str(row["customer_id"])): row
+    actual_by_key = {
+        (int(row["experiment_id"]), str(row["customer_id"])): row
         for row in existing_rows
     }
 
     if len(actual_by_key) != len(existing_rows):
-        raise RuntimeError(
-            "Duplicate experiment/customer combinations found in database."
-        )
+        raise RuntimeError("Duplicate experiment/customer combinations found in database.")
 
     if set(expected_by_key) != set(actual_by_key):
-        raise RuntimeError(
-            "Existing participant IDs do not match the source CSV data."
-        )
+        raise RuntimeError("Existing participant IDs do not match the source CSV data.")
 
-    numeric_columns = [
-        "churn_probability",
-        "clv_inr",
-        "cost_inr"
-    ]
+    numeric_columns = ["churn_probability", "clv_inr", "cost_inr"]
 
     for key, expected in expected_by_key.items():
         actual = actual_by_key[key]
 
         for column in ["is_synthetic", "arm", "retained"]:
             if expected[column] != actual[column]:
-                raise RuntimeError(
-                    f"Existing participant mismatch for {key}: {column}"
-                )
+                raise RuntimeError(f"Existing participant mismatch for {key}: {column}")
 
         expected_offer = expected["offer_id"]
         actual_offer = actual["offer_id"]
 
         if expected_offer is None:
             if actual_offer is not None:
-                raise RuntimeError(
-                    f"Offer ID mismatch for participant {key}."
-                )
+                raise RuntimeError(f"Offer ID mismatch for participant {key}.")
         elif actual_offer is None or int(expected_offer) != int(actual_offer):
-            raise RuntimeError(
-                f"Offer ID mismatch for participant {key}."
-            )
+            raise RuntimeError(f"Offer ID mismatch for participant {key}.")
 
-        
-    for column in numeric_columns:
+        for column in numeric_columns:
+            tolerance = 0.0051 if column == "clv_inr" else 1e-8
 
-        # PostgreSQL stores CLV to 2 decimal places.
-        # The CSV source contains 3 decimal places.
-        tolerance = 0.0051 if column == "clv_inr" else 1e-8
+            if not same_optional_number(expected[column], actual[column], atol=tolerance):
+                raise RuntimeError(f"Existing participant mismatch for {key}: {column}. "
+                    f"CSV={expected[column]}, DB={actual[column]}"
+                )
 
-        if not same_optional_number(
-            expected[column],
-            actual[column],
-            atol=tolerance
-        ):
-            raise RuntimeError(f"Existing participant mismatch for {key}: {column}. "
-                f"CSV={expected[column]}, DB={actual[column]}"
-            )
 
+participant_columns = [
+    "experiment_id", "is_synthetic", "customer_id", "offer_id", 
+    "arm", "retained", "churn_probability", "clv_inr", "cost_inr"]
+
+insert_sql = text(f"""
+    INSERT INTO churnshield.experiment_participants (
+        {", ".join(participant_columns)}
+    )
+    VALUES (
+        {", ".join(f":{column}" for column in participant_columns)}
+    )
+""")
 
 
 # Insert only when the table is empty.
@@ -476,9 +463,7 @@ with engine.begin() as conn:
     ).scalar_one()
 
     if existing == 0:
-
         conn.execute(insert_sql, records)
-
         total = conn.execute(
             text("""
                 SELECT COUNT(*)
@@ -487,22 +472,14 @@ with engine.begin() as conn:
         ).scalar_one()
 
         if total != 10551:
-            raise RuntimeError(
-                f"Expected 10551 records after insertion, found {total}."
-            )
-
+            raise RuntimeError(f"Expected 10551 records after insertion, found {total}.")
         status = "INSERTED SUCCESSFULLY"
-
     elif existing == 10551:
-
         verify_existing_participants(conn, records)
-
         total = existing
         status = "ALREADY LOADED - EXISTING DATA VERIFIED"
-
     else:
-        raise RuntimeError(
-            f"Participant table contains {existing} rows. "
+        raise RuntimeError(f"Participant table contains {existing} rows. "
             "Expected either 0 or 10551. "
             "No records inserted or modified."
         )
